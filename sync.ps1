@@ -30,6 +30,7 @@ if ($Playlist) {
         '-x', '--audio-format', 'mp3', '--audio-quality', '5', '--embed-metadata',
         '--download-archive', 'archive.txt',   # skips songs already downloaded
         '--ignore-errors', '--no-progress', '--encoding', 'utf-8',
+        '-t', 'sleep',                         # paced requests: YouTube rate-limits fast bulk downloads
         '-o', 'music/%(id)s.%(ext)s',
         '--print-to-file', "after_move:%(id)s`t%(title)s`t%(duration)s", 'songs.tsv'
     )
@@ -76,5 +77,6 @@ if (-not $NoPush) {
     git add -A
     git diff --cached --quiet
     if ($LASTEXITCODE -ne 0) { git commit -m "Update songs ($n total)" }
+    git pull --rebase -q origin main      # someone may have pushed while we downloaded
     git push -u origin main
 }
