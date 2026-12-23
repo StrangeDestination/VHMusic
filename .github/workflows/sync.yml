@@ -1,0 +1,36 @@
+name: Add songs
+on:
+  workflow_dispatch:
+    inputs:
+      playlist:
+        description: YouTube playlist or video link to add (leave empty to re-sync)
+        required: false
+  push:
+    paths: [playlists.txt]
+permissions:
+  contents: write
+concurrency: sync
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+      - name: Install yt-dlp and ffmpeg
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          sudo curl -sL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+          sudo chmod +x /usr/local/bin/yt-dlp
+      - name: Download, build link page, push
+        shell: pwsh
+        env:
+          PLAYLIST: ${{ inputs.playlist }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ($env:PLAYLIST -and -not (Select-String -Path playlists.txt -SimpleMatch $env:PLAYLIST -Quiet)) { Add-Content playlists.txt $env:PLAYLIST }
+          Remove-Item last-run.log -ErrorAction SilentlyContinue
+          foreach ($p in Get-Content playlists.txt) {
+            if ($p.Trim()) { ./sync.ps1 $p.Trim() -NoPush *>&1 | Tee-Object -Append last-run.log }
+          }
+          ./sync.ps1
