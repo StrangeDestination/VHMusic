@@ -18,15 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Download, build link page, push
-        shell: powershell
+        # cmd + per-process bypass: Windows' default policy refuses the runner's own .ps1 wrapper.
+        shell: cmd
         env:
           PLAYLIST: ${{ inputs.playlist }}
-        run: |
-          $ErrorActionPreference = 'Continue'
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ($env:PLAYLIST -and -not (Select-String -Path playlists.txt -SimpleMatch $env:PLAYLIST -Quiet)) { Add-Content playlists.txt $env:PLAYLIST }
-          foreach ($p in Get-Content playlists.txt) {
-            if ($p.Trim()) { ./sync.ps1 $p.Trim() -NoPush }
-          }
-          ./sync.ps1
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File ci.ps1
